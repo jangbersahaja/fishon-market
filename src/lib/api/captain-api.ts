@@ -165,7 +165,8 @@ export async function fetchCharters(): Promise<BackendCharter[]> {
  * Fetch a single charter by ID from the backend
  */
 export async function fetchCharterById(
-  id: string
+  id: string,
+  options?: { revalidate?: number }
 ): Promise<BackendCharter | null> {
   if (!API_BASE_URL) {
     console.warn("FISHON_CAPTAIN_API_URL not configured, returning null");
@@ -175,7 +176,7 @@ export async function fetchCharterById(
   // Use the new v1 public API endpoint
   const response = await fetch(`${API_BASE_URL}/api/public/v1/charters/${id}`, {
     headers: getHeaders(),
-    next: { revalidate: 300 }, // Cache for 5 minutes
+    next: { revalidate: options?.revalidate ?? 300 }, // Cache for 5 minutes by default
   });
 
   if (!response.ok) {
