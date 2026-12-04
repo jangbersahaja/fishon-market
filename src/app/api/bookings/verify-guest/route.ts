@@ -68,36 +68,39 @@ export async function POST(request: Request) {
       },
     });
 
-    // Send verification email asynchronously (completely non-blocking)
-    // Use setImmediate to ensure email sending happens AFTER response is sent
-    // This prevents SMTP connection setup from blocking the API response
-    setImmediate(() => {
-      sendVerificationCode({
+    // Send the email BEFORE responding. On Vercel the function may be frozen
+    // once the response is sent, so background sends (setImmediate) are unreliable.
+    try {
+      await sendVerificationCode({
         to: email,
         userName: firstName || "there",
         code,
         purpose: "guest_booking",
         expiryMinutes: 10,
-      }).catch((emailError) => {
-        // Log detailed email error for debugging (don't throw - email sending is async)
-        console.error("Email sending failed (async):", {
-          error: emailError,
-          message:
-            emailError instanceof Error ? emailError.message : "Unknown error",
-          stack: emailError instanceof Error ? emailError.stack : undefined,
-          email: email,
-          codePrefix: code.substring(0, 2) + "****", // Log partial code for debugging
-          timestamp: new Date().toISOString(),
-          smtpConfigured: !!(
-            process.env.SMTP_HOST &&
-            process.env.SMTP_USER &&
-            (process.env.SMTP_PASS || process.env.SMTP_PASSWORD)
-          ),
-        });
       });
-    });
-
-    // Return immediately - email will be sent in background
+    } catch (emailError) {
+      console.error("Guest verification email failed:", {
+        message:
+          emailError instanceof Error ? emailError.message : "Unknown error",
+        stack: emailError instanceof Error ? emailError.stack : undefined,
+        email,
+        timestamp: new Date().toISOString(),
+        resendConfigured: !!process.env.RESEND_API_KEY,
+        smtpConfigured: !!(
+          process.env.SMTP_HOST &&
+          process.env.SMTP_USER &&
+          (process.env.SMTP_PASS || process.env.SMTP_PASSWORD)
+        ),
+      });
+      return NextResponse.json(
+        {
+          error:
+            "We couldn't send the verification email. Please try again in a moment.",
+        },
+        { status: 500 }
+      );
+    }
+    // Email has been sent
     return NextResponse.json(
       {
         success: true,
