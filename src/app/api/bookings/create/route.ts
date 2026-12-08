@@ -26,6 +26,10 @@ import { calculatePricing } from "@/lib/services/pricing-service";
 import { validatePromoCode } from "@/lib/services/promo-service";
 import { sendCaptainBookingReceivedSMS } from "@/lib/services/sms-service";
 import { getTripById } from "@/lib/services/trip-service";
+import {
+  charterUnavailableResponse,
+  checkAccountActive,
+} from "@/lib/account-deletion/guards";
 import { sendWithRetry } from "@/lib/webhooks/webhook";
 import { Prisma } from "@prisma/client";
 import { revalidatePath } from "next/cache";
@@ -181,6 +185,10 @@ async function createAuthenticatedBooking(session: any, body: any) {
       }
     } catch {}
 
+    // Account deletion: a user with a pending request cannot start new bookings
+    const accountBlock = await checkAccountActive(dbUserId);
+    if (accountBlock) return accountBlock;
+
     // Update user phone and emergency contact if provided
     const userUpdates: any = {};
     if (phone && typeof phone === "string" && phone.trim()) {
@@ -235,6 +243,12 @@ async function createAuthenticatedBooking(session: any, body: any) {
     if (!trip) {
       console.error("❌ Trip not found for ID:", tripId);
       return NextResponse.json({ error: "Trip not found" }, { status: 404 });
+    }
+
+    // A switched-off charter (paused, or its captain is deleting their
+    // account) takes no new bookings, even if someone calls the API directly.
+    if (trip.charter.isActive === false) {
+      return charterUnavailableResponse();
     }
 
     // Validate advance booking requirement (server-side enforcement)

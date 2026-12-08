@@ -4,6 +4,7 @@
  * Handles guest user creation, verification, and conversion to registered users
  */
 
+import { AccountPendingDeletionError } from "@/lib/account-deletion/guards";
 import { prisma } from "@/lib/database/prisma";
 import {
   sendVerificationCode,
@@ -38,8 +39,20 @@ export async function findOrCreateGuestUser(data: {
   // Check if user exists
   const existingUser = await prisma.user.findUnique({
     where: { email: normalizedEmail },
-    select: { id: true, email: true, role: true, emailVerified: true },
+    select: {
+      id: true,
+      email: true,
+      role: true,
+      emailVerified: true,
+      accountStatus: true,
+    },
   });
+
+  // Account deletion: a pending request pauses new bookings, and this path must
+  // not update the profile (name/phone) of an account that is being deleted.
+  if (existingUser?.accountStatus === "PENDING_DELETION") {
+    throw new AccountPendingDeletionError();
+  }
 
   // If registered user (ANGLER/ADMIN), they should sign in instead
   if (existingUser && existingUser.role !== "GUEST") {

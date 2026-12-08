@@ -20,6 +20,10 @@ import { bookingCreatedMessage } from "@/lib/services/message-templates";
 import { createNotification } from "@/lib/services/notification-service";
 import { calculatePricing } from "@/lib/services/pricing-service";
 import { getTripById } from "@/lib/services/trip-service";
+import {
+  charterUnavailableResponse,
+  checkAccountActive,
+} from "@/lib/account-deletion/guards";
 import { sendWithRetry } from "@/lib/webhooks/webhook";
 import { Prisma } from "@prisma/client";
 import { revalidatePath } from "next/cache";
@@ -53,6 +57,11 @@ export async function POST(req: Request) {
 async function createManualBooking(session: any, body: any) {
   try {
     const userId = session.user.id!;
+
+    // Account deletion: a user with a pending request cannot start new bookings
+    const accountBlock = await checkAccountActive(userId);
+    if (accountBlock) return accountBlock;
+
     const {
       charterId, // Charter ID to verify flow type
       tripId,
@@ -183,6 +192,11 @@ async function createManualBooking(session: any, body: any) {
     const trip = await getTripById(tripId);
     if (!trip) {
       return NextResponse.json({ error: "Trip not found" }, { status: 404 });
+    }
+
+    // A switched-off charter takes no new bookings.
+    if (trip.charter.isActive === false) {
+      return charterUnavailableResponse();
     }
 
     // Calculate pricing

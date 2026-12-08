@@ -16,6 +16,10 @@ import {
 } from "@/lib/services/email-service";
 import { calculatePricing } from "@/lib/services/pricing-service";
 import { getTripById } from "@/lib/services/trip-service";
+import {
+  charterUnavailableResponse,
+  checkAccountActive,
+} from "@/lib/account-deletion/guards";
 import { sendWithRetry } from "@/lib/webhooks/webhook";
 import { Prisma } from "@prisma/client";
 import { revalidatePath } from "next/cache";
@@ -123,6 +127,10 @@ export async function POST(req: Request) {
       );
     }
 
+    // Account deletion: a guest with a pending request cannot start new bookings
+    const accountBlock = await checkAccountActive(verifiedUserId);
+    if (accountBlock) return accountBlock;
+
     // Validate guest details
     if (!firstName || !lastName || !phone) {
       return NextResponse.json(
@@ -194,6 +202,11 @@ export async function POST(req: Request) {
     const trip = await getTripById(tripId);
     if (!trip) {
       return NextResponse.json({ error: "Trip not found" }, { status: 404 });
+    }
+
+    // A switched-off charter takes no new bookings.
+    if (trip.charter.isActive === false) {
+      return charterUnavailableResponse();
     }
 
     // Validate advance booking requirement (server-side enforcement)
