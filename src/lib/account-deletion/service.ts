@@ -162,6 +162,33 @@ export async function requestDeletion(
   }
 }
 
+/** The caller's open request, if any (PENDING, AWAITING_RESOLUTION, PROCESSING). */
+export async function findOpenRequest(
+  userId: string
+): Promise<DeletionRequestView | null> {
+  const open = await prisma.accountDeletionRequest.findFirst({
+    where: { userId, status: { in: [...OPEN_STATUSES] } },
+    orderBy: { requestedAt: "desc" },
+  });
+  return open ? toView(open) : null;
+}
+
+/**
+ * A request this user already made with this Idempotency-Key. Lets the route
+ * answer a retry without asking for (and burning) a new confirmation code.
+ */
+export async function findRequestByKey(
+  userId: string,
+  idempotencyKey: string
+): Promise<DeletionRequestView | null> {
+  const found = await prisma.accountDeletionRequest.findUnique({
+    where: { idempotencyKey },
+  });
+  if (!found) return null;
+  if (found.userId !== userId) throw new DeletionError("IDEMPOTENCY_KEY_CONFLICT");
+  return toView(found);
+}
+
 export interface CancelDeletionInput {
   userId: string;
   now?: Date;
