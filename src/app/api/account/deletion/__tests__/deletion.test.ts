@@ -6,6 +6,9 @@ const m = vi.hoisted(() => ({
   issueDeletionCode: vi.fn(),
   verifyDeletionCode: vi.fn(),
   sendDeletionCodeEmail: vi.fn(),
+  sendDeletionRequestedEmail: vi.fn(),
+  sendDeletionCancelledEmail: vi.fn(),
+  getOutstandingItems: vi.fn(),
   findOpenRequest: vi.fn(),
   findRequestByKey: vi.fn(),
   getDeletionOverview: vi.fn(),
@@ -28,6 +31,11 @@ vi.mock("@/lib/account-deletion/codes", () => ({
 }));
 vi.mock("@/lib/account-deletion/emails", () => ({
   sendDeletionCodeEmail: m.sendDeletionCodeEmail,
+  sendDeletionRequestedEmail: m.sendDeletionRequestedEmail,
+  sendDeletionCancelledEmail: m.sendDeletionCancelledEmail,
+}));
+vi.mock("@/lib/account-deletion/outstanding", () => ({
+  getOutstandingItems: m.getOutstandingItems,
 }));
 vi.mock("@/lib/account-deletion/service", () => ({
   isEligibleRole: (r: string) => r === "ANGLER" || r === "GUEST",
@@ -87,6 +95,9 @@ beforeEach(() => {
     expiresAt: 601000,
   });
   m.requestDeletion.mockResolvedValue({ request: VIEW, replayed: false });
+  m.sendDeletionRequestedEmail.mockResolvedValue(undefined);
+  m.sendDeletionCancelledEmail.mockResolvedValue(undefined);
+  m.getOutstandingItems.mockResolvedValue({ codes: [], counts: {} });
 });
 
 describe("GET /api/account/deletion", () => {
@@ -274,6 +285,51 @@ describe("POST /api/account/deletion", () => {
     });
   });
 
+  it("emails the confirmation BEFORE responding, with the date and any open items", async () => {
+    signedIn();
+    angler();
+    m.getOutstandingItems.mockResolvedValue({
+      codes: ["ACTIVE_BOOKINGS"],
+      counts: { ACTIVE_BOOKINGS: 1 },
+    });
+    let sent = false;
+    m.sendDeletionRequestedEmail.mockImplementation(async () => {
+      await new Promise((r) => setTimeout(r, 20));
+      sent = true;
+    });
+    const res = await POST(confirm());
+    expect(sent).toBe(true);
+    expect(res.status).toBe(202);
+    expect(m.sendDeletionRequestedEmail).toHaveBeenCalledWith({
+      to: "a@x.com",
+      userName: "Aida",
+      scheduledFor: SCHEDULED,
+      outstandingCodes: ["ACTIVE_BOOKINGS"],
+      userId: "u1",
+    });
+    expect(m.getOutstandingItems).toHaveBeenCalledWith("u1", expect.any(Date), {
+      mode: "preview",
+    });
+  });
+
+  it("a failed confirmation email does not undo the request", async () => {
+    signedIn();
+    angler();
+    m.sendDeletionRequestedEmail.mockRejectedValue(new Error("smtp down"));
+    const res = await POST(confirm());
+    expect(res.status).toBe(202);
+    expect(m.requestDeletion).toHaveBeenCalled();
+  });
+
+  it("does not email again when the service reports a replay", async () => {
+    signedIn();
+    angler();
+    m.requestDeletion.mockResolvedValue({ request: VIEW, replayed: true });
+    const res = await POST(confirm());
+    expect(res.status).toBe(202);
+    expect(m.sendDeletionRequestedEmail).not.toHaveBeenCalled();
+  });
+
   it("falls back to source WEB for an unknown source, and ignores a non-string reason", async () => {
     signedIn();
     angler();
@@ -324,6 +380,35 @@ describe("POST /api/account/deletion/cancel", () => {
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ status: "CANCELLED" });
     expect(m.cancelDeletion).toHaveBeenCalledWith({ userId: "u1" });
+  });
+
+  it("emails the user that the request was cancelled", async () => {
+    signedIn();
+    angler();
+    m.cancelDeletion.mockResolvedValue({ status: "CANCELLED" });
+    await cancelPOST();
+    expect(m.sendDeletionCancelledEmail).toHaveBeenCalledWith({
+      to: "a@x.com",
+      userName: "Aida",
+      userId: "u1",
+    });
+  });
+
+  it("a failed cancellation email does not change the 200", async () => {
+    signedIn();
+    angler();
+    m.cancelDeletion.mockResolvedValue({ status: "CANCELLED" });
+    m.sendDeletionCancelledEmail.mockRejectedValue(new Error("smtp down"));
+    const res = await cancelPOST();
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ status: "CANCELLED" });
+  });
+
+  it("sends no email when the cancel is refused", async () => {
+    signedIn();
+    m.cancelDeletion.mockRejectedValue(new DeletionError("NOT_CANCELLABLE"));
+    await cancelPOST();
+    expect(m.sendDeletionCancelledEmail).not.toHaveBeenCalled();
   });
 
   it("409 NOT_CANCELLABLE once the purge has started", async () => {

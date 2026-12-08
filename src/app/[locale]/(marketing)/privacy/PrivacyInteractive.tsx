@@ -1,5 +1,19 @@
 "use client";
+import { useLocale } from "next-intl";
 import { useEffect, useState } from "react";
+
+/** Link to the public deletion page, in the reader's language. */
+function DeleteAccountLink() {
+  const locale = useLocale();
+  return (
+    <a
+      href={`/${locale}/delete-account`}
+      className="underline decoration-slate-300 hover:decoration-slate-500"
+    >
+      account deletion page
+    </a>
+  );
+}
 
 interface SectionDef {
   id: string;
@@ -256,6 +270,60 @@ const sections: SectionDef[] = [
           be posted on this page with a new “Last Updated” date. Your continued
           use of the Platform after any changes constitutes your acceptance of
           the updated Policy.
+        </p>
+      </div>
+    ),
+  },
+  {
+    // LEGAL REVIEW REQUIRED before publishing: wording must match what the
+    // system does (see .kiro/specs/account-deletion/design.md section 12) and
+    // must not state a retention period until legal and finance confirm one.
+    // It is placed before "Contact Us" so no existing "Section N" reference
+    // (for example "see Section 7") changes.
+    id: "data-deletion",
+    title: "Account and Data Deletion",
+    content: (
+      <div className="space-y-4">
+        <p>
+          You can ask us to delete your account and the personal data tied to
+          it, at any time and without installing the app. Sign in and go to
+          Account, then Profile, then &quot;Delete my account&quot;, or read the
+          steps on our{" "}
+          <DeleteAccountLink />.
+        </p>
+        <ul className="pl-5 space-y-1 text-sm list-disc">
+          <li>
+            After you confirm, there is a 30-day waiting period. You can cancel
+            the request at any time during it. New bookings are paused while the
+            request is open; your existing bookings are not affected.
+          </li>
+          <li>
+            We delete your account once nothing is left open on it (bookings,
+            refunds and payments). If something is still open after 30 days,
+            deletion waits until it is settled.
+          </li>
+          <li>
+            We delete or anonymize your profile, login details, saved items,
+            notifications and preferences.
+          </li>
+          <li>
+            We keep booking, payment and refund records where we need them for
+            accounting, tax, fraud prevention or to resolve a dispute, or where
+            the law requires. We remove your name, email address and phone
+            number from them. We keep them only for as long as those purposes
+            or legal requirements apply.
+          </li>
+        </ul>
+        <p className="text-sm">
+          Captains and crew have a separate account and delete it through the
+          captain site. Questions? Email{" "}
+          <a
+            href="mailto:support@fishon.my"
+            className="underline decoration-slate-300 hover:decoration-slate-500"
+          >
+            support@fishon.my
+          </a>
+          .
         </p>
       </div>
     ),

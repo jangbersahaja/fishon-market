@@ -7,6 +7,8 @@ import {
   requireUserId,
 } from "@/lib/account-deletion/http";
 import { verifyDeletionCode } from "@/lib/account-deletion/codes";
+import { sendDeletionRequestedEmail } from "@/lib/account-deletion/emails";
+import { getOutstandingItems } from "@/lib/account-deletion/outstanding";
 import {
   findOpenRequest,
   findRequestByKey,
@@ -71,7 +73,7 @@ export async function POST(req: Request) {
 
     const user = await prisma.user.findUnique({
       where: { id: userId },
-      select: { email: true, role: true },
+      select: { email: true, name: true, role: true },
     });
     if (!user) throw new DeletionError("USER_NOT_FOUND");
     if (!isEligibleRole(user.role)) throw new DeletionError("ROLE_NOT_ELIGIBLE");
@@ -84,12 +86,34 @@ export async function POST(req: Request) {
 
     await verifyDeletionCode(user.email, String(body.code ?? ""));
 
-    const { request } = await requestDeletion({
+    const { request, replayed } = await requestDeletion({
       userId,
       idempotencyKey: key,
       source: readSource(body.source),
       reason: typeof body.reason === "string" ? body.reason : null,
     });
+
+    // Confirmation email (R1.8). Sent before responding so the function is not
+    // frozen mid-send. A failed email never undoes the request.
+    if (!replayed) {
+      try {
+        const open = await getOutstandingItems(userId, new Date(), {
+          mode: "preview",
+        });
+        await sendDeletionRequestedEmail({
+          to: user.email,
+          userName: user.name,
+          scheduledFor: request.scheduledFor,
+          outstandingCodes: open.codes,
+          userId,
+        });
+      } catch (mailError) {
+        console.error(
+          "[account-deletion] requested email failed:",
+          mailError instanceof Error ? mailError.name : "unknown"
+        );
+      }
+    }
     return accepted(request);
   } catch (e) {
     return errorResponse(e);

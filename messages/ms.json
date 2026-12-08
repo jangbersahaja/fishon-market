@@ -764,7 +764,9 @@
         "validationFailed": "Pengesahan gagal",
         "fillCardDetails": "Sila isi semua butiran kad",
         "bookingCreated": "Tempahan berjaya dibuat!",
-        "failedToProcess": "Gagal memproses bayaran"
+        "failedToProcess": "Gagal memproses bayaran",
+        "accountPendingDeletion": "Akaun anda mempunyai permintaan pemadaman yang belum selesai, jadi tempahan baharu dijeda. Anda boleh membatalkan permintaan itu dalam tetapan akaun.",
+        "charterUnavailable": "Carter ini tidak menerima tempahan buat masa ini."
       },
       "contacts": {
         "title": "Kenalan",
@@ -1408,6 +1410,99 @@
     },
     "bookingStatusGuide": {
       "title": "Status Tempahan"
+    },
+    "deletion": {
+      "title": "Padam akaun",
+      "description": "Mohon pemadaman akaun Fishon dan data peribadi anda.",
+      "loading": "Memuatkan...",
+      "loadError": "Kami tidak dapat memuatkan butiran akaun anda. Sila muat semula halaman.",
+      "profileLinkDescription": "Tidak mahu menggunakan Fishon lagi? Anda boleh memohon supaya akaun dan data peribadi anda dipadam.",
+      "profileLinkCta": "Padam akaun saya",
+      "preview": {
+        "heading": "Sebelum anda teruskan",
+        "graceHeading": "Anda masih ada masa untuk berubah fikiran",
+        "graceBody": "Selepas anda mengesahkan, akaun anda akan dipadam selepas {days} hari. Sehingga itu, anda masih boleh log masuk dan membatalkan permintaan.",
+        "waitBody": "Kami hanya memadam akaun anda apabila tiada urusan yang tertunggak: tempahan, bayaran balik dan pembayaran. Jika masih ada urusan selepas {days} hari, pemadaman akan menunggu sehingga selesai.",
+        "pausedBody": "Semasa permintaan anda belum selesai, anda tidak boleh membuat tempahan baharu. Tempahan sedia ada tidak terjejas.",
+        "deletesHeading": "Apa yang kami padam",
+        "retainsHeading": "Apa yang kami simpan, dan sebabnya",
+        "outstandingHeading": "Urusan yang masih tertunggak",
+        "outstandingHelp": "Perkara ini akan melambatkan pemadaman sehingga diselesaikan."
+      },
+      "deletes": {
+        "profile": "Profil anda: nama, telefon, alamat dan kenalan kecemasan",
+        "login": "Log masuk anda dan akaun Google yang dipautkan",
+        "saved_charters": "Carter yang anda simpan",
+        "notifications": "Pemberitahuan dan tetapan anda",
+        "promo_assignments": "Kod promo yang diberikan kepada anda",
+        "avatar": "Gambar profil anda"
+      },
+      "retains": {
+        "bookings_and_payments": "Rekod tempahan dan pembayaran",
+        "refund_records": "Rekod bayaran balik"
+      },
+      "reasons": {
+        "financial_records": "Kami perlu menyimpannya untuk tujuan perakaunan, cukai dan pertikaian. Nama, e-mel dan nombor telefon anda dibuang daripadanya."
+      },
+      "blockers": {
+        "ACTIVE_BOOKINGS": "Anda masih mempunyai tempahan yang belum selesai.",
+        "REFUND_IN_PROGRESS": "Bayaran balik masih diproses.",
+        "PAYMENT_SESSION_OPEN": "Satu pembayaran masih dalam proses.",
+        "POST_TRIP_HOLD": "Satu trip baru-baru ini masih dalam tempoh pertikaian kami."
+      },
+      "start": "Teruskan",
+      "code": {
+        "heading": "Sahkan ini anda",
+        "intro": "Kami akan e-mel kod 6 digit ke alamat pada akaun anda.",
+        "send": "E-mel kod kepada saya",
+        "resend": "Hantar kod baharu",
+        "sending": "Menghantar...",
+        "sent": "Kod dihantar. Semak peti masuk (dan folder spam) anda. Kod tamat tempoh dalam 10 minit.",
+        "label": "Kod 6 digit",
+        "confirmLabel": "Taip DELETE untuk mengesahkan",
+        "confirmHelp": "Taip perkataan DELETE dengan huruf besar.",
+        "reasonLabel": "Kenapa anda pergi? (pilihan)",
+        "reasonPlaceholder": "Ceritakan jika anda mahu",
+        "submit": "Mohon pemadaman akaun",
+        "submitting": "Menghantar...",
+        "back": "Kembali"
+      },
+      "status": {
+        "waitingTitle": "Pemadaman dimohon",
+        "pendingBody": "Akaun anda akan dipadam pada atau selepas {date}. Anda masih boleh log masuk dan membatalkan sehingga itu.",
+        "awaitingTitle": "Pemadaman ditangguhkan",
+        "awaitingBody": "Tempoh menunggu anda tamat pada {date}, tetapi akaun anda belum boleh dipadam. Kami akan memadamnya secara automatik selepas perkara ini selesai:",
+        "processingTitle": "Akaun anda sedang dipadam",
+        "processingBody": "Kami sedang memadam akaun anda. Ini tidak boleh dibatalkan lagi.",
+        "cancel": "Batalkan permintaan pemadaman",
+        "cancelling": "Membatalkan...",
+        "cancelled": "Permintaan pemadaman dibatalkan. Akaun anda aktif semula.",
+        "requested": "Permintaan diterima. Kami telah e-mel butirannya kepada anda."
+      },
+      "unavailable": "Akaun ini tidak boleh dipadam di sini. Sila hubungi support@fishon.my.",
+      "errors": {
+        "UNAUTHENTICATED": "Sila log masuk untuk meneruskan.",
+        "ROLE_NOT_ELIGIBLE": "Jenis akaun ini tidak boleh dipadam di sini. Sila hubungi support@fishon.my.",
+        "CONFIRMATION_REQUIRED": "Taip \"DELETE\" untuk mengesahkan.",
+        "IDEMPOTENCY_KEY_REQUIRED": "Berlaku masalah dengan permintaan ini. Sila muat semula dan cuba lagi.",
+        "IDEMPOTENCY_KEY_CONFLICT": "Berlaku masalah dengan permintaan ini. Sila muat semula dan cuba lagi.",
+        "CODE_REQUIRED": "Masukkan kod 6 digit yang kami e-mel kepada anda.",
+        "CODE_INVALID": "Kod itu tidak betul. Semak dan cuba lagi.",
+        "CODE_EXPIRED": "Kod itu telah tamat tempoh. Mohon kod baharu.",
+        "RATE_LIMITED": "Terlalu banyak percubaan. Sila tunggu beberapa minit dan cuba lagi.",
+        "DELETION_ALREADY_REQUESTED": "Anda sudah mempunyai permintaan pemadaman. Muat semula halaman untuk melihatnya.",
+        "ACCOUNT_NOT_ACTIVE": "Akaun ini tidak boleh memulakan permintaan pemadaman.",
+        "NO_OPEN_REQUEST": "Tiada permintaan pemadaman untuk dibatalkan.",
+        "NOT_CANCELLABLE": "Sudah terlambat untuk membatalkan: akaun anda sedang dipadam.",
+        "USER_NOT_FOUND": "Kami tidak menjumpai akaun anda.",
+        "EMAIL_SEND_FAILED": "Kami tidak dapat menghantar e-mel. Sila cuba lagi sebentar lagi.",
+        "INTERNAL_ERROR": "Berlaku ralat. Sila cuba lagi.",
+        "generic": "Berlaku ralat. Sila cuba lagi."
+      },
+      "banner": {
+        "text": "Akaun anda dijadualkan untuk dipadam pada atau selepas {date}. Tempahan baharu dijeda.",
+        "link": "Semak atau batalkan"
+      }
     }
   },
   "search": {
@@ -2052,5 +2147,48 @@
         "cta": "Akan Datang"
       }
     }
+  },
+  "deleteAccountPage": {
+    "metaTitle": "Padam akaun Fishon anda",
+    "metaDescription": "Cara memadam akaun Fishon anda dan data peribadi yang berkaitan.",
+    "heading": "Padam akaun Fishon anda",
+    "intro": "Fishon.my (Fishon) membolehkan anda memadam akaun dan data peribadi yang berkaitan. Halaman ini menerangkan cara memohon, apa yang berlaku seterusnya, dan apa yang kami simpan.",
+    "owner": "Fishon.my dikendalikan oleh Kartel Motion Ventures (003441013-T).",
+    "whoHeading": "Halaman ini untuk siapa",
+    "whoBody": "Pemancing dan tetamu boleh mengikut langkah di bawah. Kapten dan kru mempunyai akaun berasingan, jadi sila gunakan pautan kapten di bawah.",
+    "stepsHeading": "Cara memohon pemadaman akaun",
+    "steps": [
+      "Log masuk ke akaun Fishon anda. Jika anda menempah sebagai tetamu dan tidak pernah menetapkan kata laluan, pilih log masuk dengan kod yang dihantar melalui e-mel.",
+      "Pergi ke Akaun, kemudian Profil, dan pilih Padam akaun saya.",
+      "Baca apa yang akan berlaku, minta kod 6 digit melalui e-mel, masukkannya dan taip DELETE.",
+      "Kami akan e-mel pengesahan kepada anda. Itu sahaja yang perlu anda lakukan."
+    ],
+    "timelineHeading": "Apa yang berlaku seterusnya",
+    "timeline": [
+      "Akaun anda tidak dipadam serta-merta. Ada tempoh menunggu 30 hari, dan anda boleh log masuk serta membatalkan permintaan pada bila-bila masa dalam tempoh itu.",
+      "Tempahan baharu dijeda semasa permintaan belum selesai. Tempahan sedia ada tidak terjejas.",
+      "Kami memadam akaun anda apabila tiada urusan yang tertunggak: tempahan, bayaran balik dan pembayaran. Jika masih ada urusan selepas 30 hari, pemadaman menunggu sehingga selesai.",
+      "Apabila selesai, kami akan e-mel notis terakhir kepada anda."
+    ],
+    "deletedHeading": "Apa yang kami padam",
+    "deleted": [
+      "Profil anda: nama, nombor telefon, alamat dan kenalan kecemasan",
+      "Log masuk anda dan sebarang akaun Google yang dipautkan",
+      "Carter, pemberitahuan dan tetapan yang anda simpan",
+      "Kod promo yang diberikan kepada anda dan gambar profil",
+      "Nama, nombor telefon dan nota anda pada tempahan"
+    ],
+    "keptHeading": "Apa yang kami simpan, dan sebabnya",
+    "kept": [
+      "Rekod tempahan, pembayaran dan bayaran balik. Kami memerlukannya untuk perakaunan, cukai, pencegahan penipuan dan menyelesaikan pertikaian. Nama, alamat e-mel dan nombor telefon anda dibuang daripadanya.",
+      "Sesetengah rekod yang berkaitan dengan tempahan boleh disimpan selagi undang-undang, atau pertikaian yang belum selesai, memerlukannya. Rekod itu tidak lagi mengenal pasti anda."
+    ],
+    "signInCta": "Log masuk untuk memadam akaun saya",
+    "captainHeading": "Anda kapten atau kru?",
+    "captainBody": "Akaun kapten berasingan daripada akaun pemancing. Gunakan laman kapten untuk memadam akaun anda.",
+    "captainCta": "Padam akaun kapten saya",
+    "supportHeading": "Perlukan bantuan?",
+    "supportBody": "E-mel support@fishon.my. Anda tidak perlu memasang aplikasi untuk memohon pemadaman.",
+    "privacyLink": "Baca cara kami mengendalikan data anda dalam Dasar Privasi kami"
   }
 }
