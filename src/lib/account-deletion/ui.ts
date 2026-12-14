@@ -15,6 +15,7 @@ export interface DeletionOverviewDTO {
     blockers: { codes?: string[]; counts?: Record<string, number> } | null;
   } | null;
   gracePeriodDays: number;
+  messageRetentionDays: number | null;
   outstanding: { codes: string[]; counts: Record<string, number> };
   deletes: string[];
   retains: { item: string; reason: string }[];

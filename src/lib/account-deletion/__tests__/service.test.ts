@@ -81,7 +81,9 @@ import {
   cancelDeletion,
   getDeletionOverview,
   requestDeletion,
+  retainedItems,
 } from "../service";
+import { DELETION_POLICY } from "../policy";
 
 const NOW = new Date("2026-12-08T00:00:00.000Z");
 const DAY = 24 * 60 * 60 * 1000;
@@ -317,6 +319,27 @@ describe("cancelDeletion", () => {
   });
 });
 
+describe("retainedItems", () => {
+  it("always lists the financial records", () => {
+    const items = retainedItems(DELETION_POLICY).map((i) => i.item);
+    expect(items).toEqual(
+      expect.arrayContaining(["bookings_and_payments", "refund_records"])
+    );
+  });
+
+  it("lists chat only when it is kept for a delay (DELETE_LATER)", () => {
+    expect(retainedItems(DELETION_POLICY)).toContainEqual({
+      item: "chat_messages",
+      reason: "dispute_window",
+    });
+    const redact = {
+      ...DELETION_POLICY,
+      categories: { ...DELETION_POLICY.categories, messageContent: "REDACT" as const },
+    };
+    expect(retainedItems(redact).map((i) => i.item)).not.toContain("chat_messages");
+  });
+});
+
 describe("getDeletionOverview", () => {
   it("lets an active angler request, with a preview of open items", async () => {
     const o = await getDeletionOverview("u1", NOW);
@@ -325,6 +348,7 @@ describe("getDeletionOverview", () => {
       canRequest: true,
       request: null,
       gracePeriodDays: 30,
+      messageRetentionDays: 30,
       outstanding: { codes: ["ACTIVE_BOOKINGS"] },
     });
     expect(o.deletes.length).toBeGreaterThan(0);

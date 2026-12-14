@@ -196,6 +196,8 @@ export async function sendDeletionCancelledEmail(p: CancelledEmailParams) {
 export interface CompletedEmailParams {
   to: string;
   userName?: string | null;
+  /** Days until the chat is removed, or null/undefined when it is not kept. */
+  chatRemovedInDays?: number | null;
 }
 
 /**
@@ -208,9 +210,18 @@ export async function sendDeletionCompletedEmail(p: CompletedEmailParams) {
   <p>Hi ${name},</p>
   <p>Your Fishon account has been deleted and your personal details have been removed.</p>
   <p>We keep booking, payment and refund records where we are required to, without your name, email or phone number.</p>
+  ${
+    p.chatRemovedInDays != null
+      ? `<p>Your chat messages with captains are kept for ${p.chatRemovedInDays} days so we can help with any dispute, then removed.</p>`
+      : ""
+  }
   <p>This is the last email you'll get from us about your account. Questions? ${SUPPORT_EMAIL}</p>
   <hr style="border:none;border-top:1px solid #e2e8f0;margin:24px 0">
-  <p>Hai ${name}, akaun Fishon anda telah dipadam dan butiran peribadi anda telah dibuang. Kami menyimpan rekod tempahan, pembayaran dan bayaran balik yang diwajibkan, tanpa nama, e-mel atau nombor telefon anda.</p>`);
+  <p>Hai ${name}, akaun Fishon anda telah dipadam dan butiran peribadi anda telah dibuang. Kami menyimpan rekod tempahan, pembayaran dan bayaran balik yang diwajibkan, tanpa nama, e-mel atau nombor telefon anda.${
+    p.chatRemovedInDays != null
+      ? ` Mesej sembang anda dengan kapten disimpan selama ${p.chatRemovedInDays} hari supaya kami boleh membantu jika ada pertikaian, kemudian dibuang.`
+      : ""
+  }</p>`);
   return sendMail({
     to: p.to,
     subject: "Your Fishon account has been deleted",

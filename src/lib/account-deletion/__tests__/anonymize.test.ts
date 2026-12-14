@@ -236,6 +236,23 @@ describe("chat", () => {
     });
   });
 
+  it("DELETE_LATER keeps the chat as it is for now, but still replaces the name", async () => {
+    tx.conversation.findMany.mockResolvedValue([{ id: "c1" }]);
+    const p: DeletionPolicy = {
+      ...full,
+      messageRetentionDaysAfterDeletion: 30,
+      categories: { ...full.categories, messageContent: "DELETE_LATER" },
+    };
+    const r = await run(tx, p);
+    const calls = tx.message.updateMany.mock.calls.map((c: any[]) => c[0].data);
+    expect(calls).toEqual([{ senderName: DELETED_USER_NAME }]);
+    expect(tx.conversation.updateMany).not.toHaveBeenCalled();
+    expect(tx.conversation.deleteMany).not.toHaveBeenCalled();
+    expect(tx.message.deleteMany).not.toHaveBeenCalled();
+    // The conversation still references the user, so the row is kept.
+    expect(r.outcome).toBe("ANONYMIZED");
+  });
+
   it("RETAIN keeps the message content for dispute evidence", async () => {
     tx.conversation.findMany.mockResolvedValue([{ id: "c1" }]);
     const p: DeletionPolicy = {

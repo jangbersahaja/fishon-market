@@ -1439,10 +1439,12 @@
       },
       "retains": {
         "bookings_and_payments": "Rekod tempahan dan pembayaran",
-        "refund_records": "Rekod bayaran balik"
+        "refund_records": "Rekod bayaran balik",
+        "chat_messages": "Mesej sembang dengan kapten"
       },
       "reasons": {
-        "financial_records": "Kami perlu menyimpannya untuk tujuan perakaunan, cukai dan pertikaian. Nama, e-mel dan nombor telefon anda dibuang daripadanya."
+        "financial_records": "Kami perlu menyimpannya untuk tujuan perakaunan, cukai dan pertikaian. Nama, e-mel dan nombor telefon anda dibuang daripadanya.",
+        "dispute_window": "Disimpan selama {days} hari selepas akaun anda dipadam supaya kami boleh membantu jika ada pertikaian, kemudian dibuang."
       },
       "blockers": {
         "ACTIVE_BOOKINGS": "Anda masih mempunyai tempahan yang belum selesai.",
@@ -2181,7 +2183,8 @@
     "keptHeading": "Apa yang kami simpan, dan sebabnya",
     "kept": [
       "Rekod tempahan, pembayaran dan bayaran balik. Kami memerlukannya untuk perakaunan, cukai, pencegahan penipuan dan menyelesaikan pertikaian. Nama, alamat e-mel dan nombor telefon anda dibuang daripadanya.",
-      "Sesetengah rekod yang berkaitan dengan tempahan boleh disimpan selagi undang-undang, atau pertikaian yang belum selesai, memerlukannya. Rekod itu tidak lagi mengenal pasti anda."
+      "Sesetengah rekod yang berkaitan dengan tempahan boleh disimpan selagi undang-undang, atau pertikaian yang belum selesai, memerlukannya. Rekod itu tidak lagi mengenal pasti anda.",
+      "Mesej sembang dengan kapten disimpan selama 30 hari selepas akaun anda dipadam supaya kami boleh membantu jika ada pertikaian, kemudian dibuang."
     ],
     "signInCta": "Log masuk untuk memadam akaun saya",
     "captainHeading": "Anda kapten atau kru?",

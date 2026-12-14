@@ -4,7 +4,11 @@ import {
   getOutstandingItems,
   type OutstandingItems,
 } from "./outstanding";
-import { DELETION_POLICY, scheduledFor } from "./policy";
+import {
+  DELETION_POLICY,
+  scheduledFor,
+  type DeletionPolicy,
+} from "./policy";
 
 /** Request + cancel + overview for market users (design sections 2 and 8). */
 
@@ -245,16 +249,38 @@ export const DELETED_ITEMS = [
   "avatar",
 ] as const;
 
-export const RETAINED_ITEMS = [
+const FINANCIAL_ITEMS = [
   { item: "bookings_and_payments", reason: "financial_records" },
   { item: "refund_records", reason: "financial_records" },
 ] as const;
+
+/**
+ * What is kept after deletion and why. Chat is listed only when the policy
+ * keeps it for a while before deleting it (DELETE_LATER).
+ */
+export function retainedItems(
+  policy: DeletionPolicy = DELETION_POLICY
+): { item: string; reason: string }[] {
+  const items: { item: string; reason: string }[] = [...FINANCIAL_ITEMS];
+  if (
+    policy.categories.messageContent === "DELETE_LATER" &&
+    policy.messageRetentionDaysAfterDeletion !== null
+  ) {
+    items.push({ item: "chat_messages", reason: "dispute_window" });
+  }
+  return items;
+}
+
+/** @deprecated use retainedItems(); kept for callers that want the base list. */
+export const RETAINED_ITEMS = FINANCIAL_ITEMS;
 
 export interface DeletionOverview {
   accountStatus: string;
   canRequest: boolean;
   request: DeletionRequestView | null;
   gracePeriodDays: number;
+  /** Days chat is kept after deletion, or null when it is not kept for a delay. */
+  messageRetentionDays: number | null;
   outstanding: OutstandingItems;
   deletes: readonly string[];
   retains: readonly { item: string; reason: string }[];
@@ -284,8 +310,12 @@ export async function getDeletionOverview(
       isEligibleRole(user.role) && user.accountStatus === "ACTIVE" && !open,
     request: open ? toView(open) : null,
     gracePeriodDays: DELETION_POLICY.gracePeriodDays,
+    messageRetentionDays:
+      DELETION_POLICY.categories.messageContent === "DELETE_LATER"
+        ? DELETION_POLICY.messageRetentionDaysAfterDeletion
+        : null,
     outstanding,
     deletes: DELETED_ITEMS,
-    retains: RETAINED_ITEMS,
+    retains: retainedItems(),
   };
 }

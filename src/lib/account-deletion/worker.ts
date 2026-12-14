@@ -13,7 +13,12 @@ import {
   sendDeletionPostponedEmail,
 } from "./emails";
 import { getOutstandingItems } from "./outstanding";
-import { canPurge, DELETION_POLICY, type DeletionPolicy } from "./policy";
+import {
+  canPurge,
+  chatDeleteDate,
+  DELETION_POLICY,
+  type DeletionPolicy,
+} from "./policy";
 
 /**
  * Daily purge worker (design section 9).
@@ -49,6 +54,8 @@ export interface WorkerSummary {
   completed: number;
   failed: number;
   cleanupRetried: number;
+  /** Purged accounts whose chat was deleted on this run (after the delay). */
+  chatsDeleted: number;
 }
 
 type RequestRow = {
@@ -134,6 +141,7 @@ export async function processAccountDeletions(
     completed: 0,
     failed: 0,
     cleanupRetried: 0,
+    chatsDeleted: 0,
   };
 
   const candidates = await prisma.accountDeletionRequest.findMany({
@@ -225,6 +233,9 @@ export async function processAccountDeletions(
   }
 
   summary.cleanupRetried = await retryPendingCleanup();
+
+  // Irreversible, so it sits behind the same gates as the purge itself.
+  if (decision.allowed) summary.chatsDeleted = await deleteDueChats(now);
   return summary;
 }
 
@@ -321,6 +332,8 @@ async function purgeOne(
           outcome: out.outcome,
           completedAt: now,
           policyVersion: policy.version,
+          // When the chat is due for deletion (null unless DELETE_LATER).
+          chatDeleteAfter: chatDeleteDate(now, policy),
           reason: null, // free text the user typed
           blockers: Prisma.DbNull,
           leaseUntil: null,
@@ -350,6 +363,10 @@ async function purgeOne(
     await sendDeletionCompletedEmail({
       to: original.email,
       userName: original.name,
+      chatRemovedInDays:
+        chatDeleteDate(now, policy) !== null
+          ? policy.messageRetentionDaysAfterDeletion
+          : null,
     });
   } catch (e) {
     logger.warn("account_deletion_completed_email_failed", {
@@ -363,6 +380,49 @@ async function purgeOne(
     outcome: result.outcome,
     counts: result.counts,
   });
+}
+
+/**
+ * Delete the chat of accounts purged long enough ago (policy DELETE_LATER).
+ * Messages go first, then the conversations, in one transaction per account.
+ * A conversation is the angler's own thread about one booking, so the captain
+ * loses that thread too. The booking itself is not touched.
+ */
+async function deleteDueChats(now: Date): Promise<number> {
+  const due = await prisma.accountDeletionRequest.findMany({
+    where: {
+      status: "COMPLETED",
+      chatDeletedAt: null,
+      chatDeleteAfter: { lte: now },
+    },
+    take: 10,
+    select: { id: true, userId: true },
+  });
+
+  let n = 0;
+  for (const row of due) {
+    try {
+      await prisma.$transaction(async (tx) => {
+        await tx.message.deleteMany({
+          where: { conversation: { anglerId: row.userId } },
+        });
+        await tx.conversation.deleteMany({ where: { anglerId: row.userId } });
+        await tx.accountDeletionRequest.update({
+          where: { id: row.id },
+          data: { chatDeletedAt: now },
+        });
+      });
+      n++;
+      logger.info("account_deletion_chat_deleted", { requestId: row.id });
+    } catch (e) {
+      // Not fatal: chatDeletedAt stays null, so the next run tries again.
+      logger.warn("account_deletion_chat_delete_failed", {
+        requestId: row.id,
+        code: errorCode(e),
+      });
+    }
+  }
+  return n;
 }
 
 /** Retry blob cleanup that failed after an earlier, completed purge. */

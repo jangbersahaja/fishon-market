@@ -15,6 +15,8 @@ const m = vi.hoisted(() => ({
   revoke: vi.fn(),
   sendCompleted: vi.fn(),
   sendPostponed: vi.fn(),
+  txMsgDelete: vi.fn(),
+  txConvDelete: vi.fn(),
   outstanding: vi.fn(),
   logInfo: vi.fn(),
   logWarn: vi.fn(),
@@ -62,6 +64,13 @@ const ready: DeletionPolicy = {
   postCompletionHoldDays: 14,
   categories: { ...DELETION_POLICY.categories, messageContent: "REDACT" },
 };
+const incomplete: DeletionPolicy = { ...ready, postCompletionHoldDays: null };
+const later: DeletionPolicy = {
+  ...ready,
+  messageRetentionDaysAfterDeletion: 30,
+  categories: { ...ready.categories, messageContent: "DELETE_LATER" },
+};
+const DAY = 24 * 60 * 60 * 1000;
 const OPEN = {
   ACCOUNT_DELETION_PURGE_ENABLED: "true",
   ACCOUNT_DELETION_APPROVED_POLICY_VERSION: "t-1",
@@ -83,6 +92,11 @@ const user = (over: Record<string, unknown> = {}) => ({
   accountStatus: "PENDING_DELETION",
   ...over,
 });
+
+const OPEN_LATER = {
+  ACCOUNT_DELETION_PURGE_ENABLED: "true",
+  ACCOUNT_DELETION_APPROVED_POLICY_VERSION: later.version,
+};
 
 const run = (env: Record<string, string> = OPEN, policy = ready) =>
   processAccountDeletions({ now: NOW, policy, env });
@@ -106,8 +120,14 @@ beforeEach(() => {
     blobUrls: ["https://x.public.blob.vercel-storage.com/a.jpg"],
     counts: { favorites: 1 },
   });
+  m.txMsgDelete.mockResolvedValue({ count: 3 });
+  m.txConvDelete.mockResolvedValue({ count: 1 });
   m.transaction.mockImplementation(async (cb: any) =>
-    cb({ accountDeletionRequest: { update: m.txReqUpdate } })
+    cb({
+      accountDeletionRequest: { update: m.txReqUpdate },
+      message: { deleteMany: m.txMsgDelete },
+      conversation: { deleteMany: m.txConvDelete },
+    })
   );
 });
 
@@ -214,7 +234,7 @@ describe("open items: wait", () => {
 
 describe("policy gates: dry run", () => {
   it("changes no account when the policy is incomplete, even with the switch on", async () => {
-    const s = await run(OPEN, DELETION_POLICY);
+    const s = await run(OPEN, incomplete);
     expect(s.dryRun).toBe(true);
     expect(s.blockedByPolicy).toBe(1);
     expect(m.anonymize).not.toHaveBeenCalled();
@@ -239,7 +259,7 @@ describe("policy gates: dry run", () => {
   });
 
   it("logs counts of what it would touch, and parks the request with POLICY_NOT_APPROVED", async () => {
-    await run({}, DELETION_POLICY);
+    await run({}, incomplete);
     expect(m.logInfo).toHaveBeenCalledWith(
       "account_deletion_dry_run",
       expect.objectContaining({
@@ -258,7 +278,7 @@ describe("policy gates: dry run", () => {
 
   it("open items are reported before the policy gate", async () => {
     m.outstanding.mockResolvedValue({ codes: ["PAYMENT_SESSION_OPEN"], counts: { PAYMENT_SESSION_OPEN: 1 } });
-    const s = await run({}, DELETION_POLICY);
+    const s = await run({}, incomplete);
     expect(s.postponed).toBe(1);
     expect(s.blockedByPolicy).toBe(0);
   });
@@ -324,7 +344,10 @@ describe("purge (all gates open)", () => {
     expect(m.sendCompleted).toHaveBeenCalledWith({
       to: "aida@example.com",
       userName: "Aida",
+      chatRemovedInDays: null,
     });
+    // No user id: the address is gone from our database by then.
+    expect(m.sendCompleted.mock.calls[0][0]).not.toHaveProperty("userId");
   });
 
   it("a farewell-email failure does not undo the purge", async () => {
@@ -422,7 +445,8 @@ describe("retrying leftover blob cleanup", () => {
     m.findMany.mockReset();
     m.findMany
       .mockResolvedValueOnce([]) // no candidates
-      .mockResolvedValueOnce([{ id: "r9", pendingCleanup: { blobUrls: ["x"] } }]);
+      .mockResolvedValueOnce([{ id: "r9", pendingCleanup: { blobUrls: ["x"] } }])
+      .mockResolvedValue([]);
     const s = await run();
     expect(m.findMany.mock.calls[1][0].where).toEqual({
       status: "COMPLETED",
@@ -440,12 +464,116 @@ describe("retrying leftover blob cleanup", () => {
     m.findMany.mockReset();
     m.findMany
       .mockResolvedValueOnce([])
-      .mockResolvedValueOnce([{ id: "r9", pendingCleanup: { blobUrls: ["x"] } }]);
+      .mockResolvedValueOnce([{ id: "r9", pendingCleanup: { blobUrls: ["x"] } }])
+      .mockResolvedValue([]);
     m.runBlobCleanup.mockResolvedValue({ blobUrls: ["x"] });
     await run();
     expect(m.reqUpdate).toHaveBeenCalledWith({
       where: { id: "r9" },
       data: { pendingCleanup: { blobUrls: ["x"] } },
+    });
+  });
+});
+
+describe("delayed chat deletion (messageContent = DELETE_LATER)", () => {
+  it("schedules the chat for deletion 30 days after the purge", async () => {
+    await run(OPEN_LATER, later);
+    expect(m.txReqUpdate).toHaveBeenCalledWith({
+      where: { id: "r1" },
+      data: expect.objectContaining({
+        chatDeleteAfter: new Date(NOW.getTime() + 30 * DAY),
+      }),
+    });
+  });
+
+  it("schedules nothing when the policy redacts instead", async () => {
+    await run();
+    expect(m.txReqUpdate.mock.calls[0][0].data.chatDeleteAfter).toBeNull();
+  });
+
+  it("tells the user in the farewell email how long the chat is kept", async () => {
+    await run(OPEN_LATER, later);
+    expect(m.sendCompleted).toHaveBeenCalledWith({
+      to: "aida@example.com",
+      userName: "Aida",
+      chatRemovedInDays: 30,
+    });
+  });
+
+  it("says nothing about chat in the farewell email when none is kept", async () => {
+    await run();
+    expect(m.sendCompleted).toHaveBeenCalledWith({
+      to: "aida@example.com",
+      userName: "Aida",
+      chatRemovedInDays: null,
+    });
+  });
+
+  describe("the deletion step", () => {
+    const due = (rows: unknown[]) => {
+      m.findMany.mockReset();
+      m.findMany
+        .mockResolvedValueOnce([]) // no purge candidates
+        .mockResolvedValueOnce([]) // no leftover blob cleanup
+        .mockResolvedValueOnce(rows) // chats now due
+        .mockResolvedValue([]);
+    };
+
+    it("selects only purged accounts whose date has passed and whose chat is not yet deleted", async () => {
+      due([]);
+      await run(OPEN_LATER, later);
+      expect(m.findMany.mock.calls[2][0].where).toEqual({
+        status: "COMPLETED",
+        chatDeletedAt: null,
+        chatDeleteAfter: { lte: NOW },
+      });
+    });
+
+    it("deletes messages, then conversations, then records it, in one transaction", async () => {
+      due([{ id: "r5", userId: "u5" }]);
+      const s = await run(OPEN_LATER, later);
+      expect(s.chatsDeleted).toBe(1);
+      expect(m.txMsgDelete).toHaveBeenCalledWith({
+        where: { conversation: { anglerId: "u5" } },
+      });
+      expect(m.txConvDelete).toHaveBeenCalledWith({ where: { anglerId: "u5" } });
+      expect(m.txReqUpdate).toHaveBeenCalledWith({
+        where: { id: "r5" },
+        data: { chatDeletedAt: NOW },
+      });
+      const order = [
+        m.txMsgDelete.mock.invocationCallOrder[0],
+        m.txConvDelete.mock.invocationCallOrder[0],
+        m.txReqUpdate.mock.invocationCallOrder[0],
+      ];
+      expect(order).toEqual([...order].sort((a, b) => a - b));
+    });
+
+    it("never runs while the purge gates are closed", async () => {
+      due([{ id: "r5", userId: "u5" }]);
+      const s = await run({}, later); // purge switch off
+      expect(s.chatsDeleted).toBe(0);
+      expect(m.txMsgDelete).not.toHaveBeenCalled();
+      expect(m.txConvDelete).not.toHaveBeenCalled();
+    });
+
+    it("a failure leaves the chat for the next run and does not stop the others", async () => {
+      due([
+        { id: "r5", userId: "u5" },
+        { id: "r6", userId: "u6" },
+      ]);
+      m.transaction.mockRejectedValueOnce(
+        Object.assign(new Error("boom"), { code: "P2034" })
+      );
+      const s = await run(OPEN_LATER, later);
+      expect(s.chatsDeleted).toBe(1);
+      expect(m.logWarn).toHaveBeenCalledWith("account_deletion_chat_delete_failed", {
+        requestId: "r5",
+        code: "P2034",
+      });
+      expect(m.txMsgDelete).toHaveBeenCalledWith({
+        where: { conversation: { anglerId: "u6" } },
+      });
     });
   });
 });
@@ -456,6 +584,7 @@ describe("summary", () => {
     expect(Object.keys(s).sort()).toEqual(
       [
         "blockedByPolicy",
+        "chatsDeleted",
         "cleanupRetried",
         "completed",
         "considered",

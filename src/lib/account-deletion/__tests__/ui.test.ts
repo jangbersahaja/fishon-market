@@ -16,6 +16,7 @@ const overview = (over: Partial<DeletionOverviewDTO> = {}): DeletionOverviewDTO 
   canRequest: true,
   request: null,
   gracePeriodDays: 30,
+  messageRetentionDays: 30,
   outstanding: { codes: [], counts: {} },
   deletes: [],
   retains: [],

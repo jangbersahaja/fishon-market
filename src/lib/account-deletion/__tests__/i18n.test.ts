@@ -5,7 +5,8 @@ import { describe, expect, it, vi } from "vitest";
 vi.mock("@/lib/database/prisma", () => ({ prisma: {} }));
 
 import { BLOCKER_TEXT } from "../emails";
-import { DELETED_ITEMS, RETAINED_ITEMS } from "../service";
+import { DELETION_POLICY } from "../policy";
+import { DELETED_ITEMS, retainedItems } from "../service";
 import { KNOWN_ERROR_CODES, USER_FACING_BLOCKERS } from "../ui";
 
 /**
@@ -49,7 +50,7 @@ describe.each(LOCALES)("account.deletion messages (%s)", (locale) => {
 
   it("names every item the preview says is deleted or kept, and why", () => {
     for (const item of DELETED_ITEMS) expect(d.deletes[item], item).toBeTruthy();
-    for (const r of RETAINED_ITEMS) {
+    for (const r of retainedItems(DELETION_POLICY)) {
       expect(d.retains[r.item], r.item).toBeTruthy();
       expect(d.reasons[r.reason], r.reason).toBeTruthy();
     }
@@ -78,6 +79,19 @@ describe.each(LOCALES)("account.deletion messages (%s)", (locale) => {
     const cp = messages[locale].booking.paymentPreview.completePayment;
     expect(cp.accountPendingDeletion).toBeTruthy();
     expect(cp.charterUnavailable).toBeTruthy();
+  });
+});
+
+describe("chat retention wording matches the policy", () => {
+  const days = DELETION_POLICY.messageRetentionDaysAfterDeletion;
+
+  it.each(LOCALES)("the public page states the configured number of days (%s)", (locale) => {
+    const kept: string[] = messages[locale].deleteAccountPage.kept;
+    expect(kept.some((s) => s.includes(String(days)))).toBe(true);
+  });
+
+  it.each(LOCALES)("the preview reason takes the day count as a placeholder (%s)", (locale) => {
+    expect(messages[locale].account.deletion.reasons.dispute_window).toContain("{days}");
   });
 });
 

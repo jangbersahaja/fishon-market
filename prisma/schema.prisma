@@ -159,11 +159,16 @@ model AccountDeletionRequest {
   leaseUntil            DateTime?
   pendingCleanup        Json? // blob URLs / token revocations still to retry
   emailHash             String?                 @db.VarChar(64)
+  // Chat records are kept for a set number of days after the purge, then
+  // deleted (policy messageContent = DELETE_LATER).
+  chatDeleteAfter       DateTime?
+  chatDeletedAt         DateTime?
   createdAt             DateTime                @default(now())
   updatedAt             DateTime                @updatedAt
 
   @@index([status, scheduledFor])
   @@index([userId])
+  @@index([chatDeleteAfter])
   @@map("account_deletion_requests")
 }
 

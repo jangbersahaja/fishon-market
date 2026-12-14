@@ -1438,10 +1438,12 @@
       },
       "retains": {
         "bookings_and_payments": "Booking and payment records",
-        "refund_records": "Refund records"
+        "refund_records": "Refund records",
+        "chat_messages": "Chat messages with captains"
       },
       "reasons": {
-        "financial_records": "We must keep these for accounting, tax and dispute purposes. Your name, email and phone number are removed from them."
+        "financial_records": "We must keep these for accounting, tax and dispute purposes. Your name, email and phone number are removed from them.",
+        "dispute_window": "Kept for {days} days after your account is deleted so we can help with any dispute, then removed."
       },
       "blockers": {
         "ACTIVE_BOOKINGS": "You still have a booking that isn't finished yet.",
@@ -2182,7 +2184,8 @@
     "keptHeading": "What we keep, and why",
     "kept": [
       "Booking, payment and refund records. We need them for accounting, tax, fraud prevention and to resolve disputes. We remove your name, email address and phone number from them.",
-      "Some records tied to a booking may be kept for as long as the law, or an open dispute, requires. They no longer identify you."
+      "Some records tied to a booking may be kept for as long as the law, or an open dispute, requires. They no longer identify you.",
+      "Chat messages with captains are kept for 30 days after your account is deleted so we can help with any dispute, then removed."
     ],
     "signInCta": "Sign in to delete my account",
     "captainHeading": "Are you a captain or crew member?",

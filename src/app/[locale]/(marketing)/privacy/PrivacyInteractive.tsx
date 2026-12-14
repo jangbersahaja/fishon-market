@@ -313,6 +313,10 @@ const sections: SectionDef[] = [
             number from them. We keep them only for as long as those purposes
             or legal requirements apply.
           </li>
+          <li>
+            Chat messages with captains are kept for 30 days after your account
+            is deleted so we can help with any dispute, then removed.
+          </li>
         </ul>
         <p className="text-sm">
           Captains and crew have a separate account and delete it through the

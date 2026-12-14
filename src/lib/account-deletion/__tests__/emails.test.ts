@@ -93,6 +93,22 @@ describe("account deletion emails", () => {
     });
   });
 
+  describe("completed: chat notice", () => {
+    it("says how long chat is kept, in both languages", async () => {
+      await sendDeletionCompletedEmail({ to: "a@x.com", chatRemovedInDays: 30 });
+      const { html } = lastMail();
+      expect(html).toContain("kept for 30 days");
+      expect(html).toContain("disimpan selama 30 hari");
+    });
+
+    it("says nothing about chat when none is kept", async () => {
+      await sendDeletionCompletedEmail({ to: "a@x.com", chatRemovedInDays: null });
+      expect(lastMail().html).not.toContain("chat messages");
+      await sendDeletionCompletedEmail({ to: "a@x.com" });
+      expect(lastMail().html).not.toContain("chat messages");
+    });
+  });
+
   describe("completed", () => {
     it("goes to the original address with no user id, and never promises full erasure", async () => {
       await sendDeletionCompletedEmail({ to: "aida@example.com", userName: "Aida" });

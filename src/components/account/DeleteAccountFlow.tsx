@@ -297,7 +297,11 @@ export function DeleteAccountFlow() {
               {overview.retains.map((r) => (
                 <li key={r.item}>
                   {t(`retains.${r.item}`)}.{" "}
-                  <span className="text-gray-500">{t(`reasons.${r.reason}`)}</span>
+                  <span className="text-gray-500">
+                    {t(`reasons.${r.reason}`, {
+                      days: overview.messageRetentionDays ?? 0,
+                    })}
+                  </span>
                 </li>
               ))}
             </ul>
