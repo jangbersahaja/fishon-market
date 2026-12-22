@@ -213,6 +213,12 @@ export async function sendMail({
   userId,
   bookingId,
 }: MailInputWithContext) {
+  // Anonymized accounts use deleted-<id>@deleted.invalid. Nothing may be sent
+  // there; reaching this line means a caller emailed a deleted account.
+  if (/@deleted\.invalid$/i.test(String(to).trim())) {
+    throw new Error("RECIPIENT_DELETED: refusing to email a deleted account");
+  }
+
   const resend = getResendClient();
   let usedFallback = false;
   let resendError: Error | null = null;

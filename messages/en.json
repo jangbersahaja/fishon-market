@@ -764,7 +764,9 @@
         "validationFailed": "Validation failed",
         "fillCardDetails": "Please fill in all card details",
         "bookingCreated": "Booking created successfully!",
-        "failedToProcess": "Failed to process payment"
+        "failedToProcess": "Failed to process payment",
+        "accountPendingDeletion": "Your account has a pending deletion request, so new bookings are paused. You can cancel the request in your account settings.",
+        "charterUnavailable": "This charter isn't accepting bookings right now."
       },
       "contacts": {
         "title": "Contacts",
@@ -1407,6 +1409,101 @@
     },
     "bookingStatusGuide": {
       "title": "Booking Status"
+    },
+    "deletion": {
+      "title": "Delete account",
+      "description": "Request deletion of your Fishon account and personal data.",
+      "loading": "Loading...",
+      "loadError": "We couldn't load your account details. Please refresh the page.",
+      "profileLinkDescription": "Want to stop using Fishon? You can ask us to delete your account and personal data.",
+      "profileLinkCta": "Delete my account",
+      "preview": {
+        "heading": "Before you continue",
+        "graceHeading": "You have time to change your mind",
+        "graceBody": "After you confirm, your account is deleted after {days} days. Until then you can still sign in and cancel the request.",
+        "waitBody": "We only delete your account once nothing is left open: bookings, refunds and payments. If something is still open after {days} days, deletion waits until it's settled.",
+        "pausedBody": "While your request is pending you can't make new bookings. Your existing bookings are not affected.",
+        "deletesHeading": "What we delete",
+        "retainsHeading": "What we keep, and why",
+        "outstandingHeading": "Open on your account right now",
+        "outstandingHelp": "These will delay deletion until they are settled."
+      },
+      "deletes": {
+        "profile": "Your profile: name, phone, address and emergency contact",
+        "login": "Your login and linked Google account",
+        "saved_charters": "Your saved charters",
+        "notifications": "Your notifications and preferences",
+        "promo_assignments": "Your promo code assignments",
+        "avatar": "Your profile photo"
+      },
+      "retains": {
+        "bookings_and_payments": "Booking and payment records",
+        "refund_records": "Refund records",
+        "chat_messages": "Chat messages with captains"
+      },
+      "reasons": {
+        "financial_records": "We must keep these for accounting, tax and dispute purposes. Your name, email and phone number are removed from them.",
+        "dispute_window": "Kept for {days} days after your account is deleted so we can help with any dispute, then removed."
+      },
+      "blockers": {
+        "ACTIVE_BOOKINGS": "You still have a booking that isn't finished yet.",
+        "REFUND_IN_PROGRESS": "A refund is still being processed.",
+        "PAYMENT_SESSION_OPEN": "A payment is still in progress.",
+        "POST_TRIP_HOLD": "A recent trip is still within our dispute window."
+      },
+      "start": "Continue",
+      "code": {
+        "heading": "Confirm it's you",
+        "intro": "We'll email a 6-digit code to the address on your account.",
+        "send": "Email me a code",
+        "resend": "Send a new code",
+        "sending": "Sending...",
+        "sent": "Code sent. Check your inbox (and spam folder). It expires in 10 minutes.",
+        "label": "6-digit code",
+        "confirmLabel": "Type DELETE to confirm",
+        "confirmHelp": "Type the word DELETE in capital letters.",
+        "reasonLabel": "Why are you leaving? (optional)",
+        "reasonPlaceholder": "Tell us if you like",
+        "submit": "Request account deletion",
+        "submitting": "Submitting...",
+        "back": "Back"
+      },
+      "status": {
+        "waitingTitle": "Deletion requested",
+        "pendingBody": "Your account will be deleted on or after {date}. You can still sign in and cancel until then.",
+        "awaitingTitle": "Deletion on hold",
+        "awaitingBody": "Your waiting period ended on {date}, but we can't delete your account yet. We'll delete it automatically once these are settled:",
+        "processingTitle": "Deleting your account",
+        "processingBody": "We're deleting your account now. This can't be cancelled any more.",
+        "cancel": "Cancel deletion request",
+        "cancelling": "Cancelling...",
+        "cancelled": "Deletion request cancelled. Your account is active again.",
+        "requested": "Request received. We've emailed you the details."
+      },
+      "unavailable": "This account can't be deleted here. Please contact support@fishon.my.",
+      "errors": {
+        "UNAUTHENTICATED": "Please sign in to continue.",
+        "ROLE_NOT_ELIGIBLE": "This account type can't be deleted here. Please contact support@fishon.my.",
+        "CONFIRMATION_REQUIRED": "Type \"DELETE\" to confirm.",
+        "IDEMPOTENCY_KEY_REQUIRED": "Something went wrong with this request. Please refresh and try again.",
+        "IDEMPOTENCY_KEY_CONFLICT": "Something went wrong with this request. Please refresh and try again.",
+        "CODE_REQUIRED": "Enter the 6-digit code we emailed you.",
+        "CODE_INVALID": "That code isn't right. Check it and try again.",
+        "CODE_EXPIRED": "That code has expired. Request a new one.",
+        "RATE_LIMITED": "Too many attempts. Please wait a few minutes and try again.",
+        "DELETION_ALREADY_REQUESTED": "You already have a deletion request. Refresh the page to see it.",
+        "ACCOUNT_NOT_ACTIVE": "This account can't start a deletion request.",
+        "NO_OPEN_REQUEST": "There's no deletion request to cancel.",
+        "NOT_CANCELLABLE": "It's too late to cancel: your account is being deleted.",
+        "USER_NOT_FOUND": "We couldn't find your account.",
+        "EMAIL_SEND_FAILED": "We couldn't send the email. Please try again in a moment.",
+        "INTERNAL_ERROR": "Something went wrong. Please try again.",
+        "generic": "Something went wrong. Please try again."
+      },
+      "banner": {
+        "text": "Your account is scheduled for deletion on or after {date}. New bookings are paused.",
+        "link": "Review or cancel"
+      }
     }
   },
   "search": {
@@ -2053,5 +2150,49 @@
         "cta": "Coming Soon"
       }
     }
+  },
+  "deleteAccountPage": {
+    "metaTitle": "Delete your Fishon account",
+    "metaDescription": "How to delete your Fishon account and the personal data tied to it.",
+    "heading": "Delete your Fishon account",
+    "intro": "Fishon.my (Fishon) lets you delete your account and the personal data tied to it. This page explains how to ask, what happens next, and what we keep.",
+    "owner": "Fishon.my is operated by Kartel Motion Ventures (003441013-T).",
+    "whoHeading": "Who this page is for",
+    "whoBody": "Anglers and guests can use the steps below. Captains and crew have a separate account, so please use the captain link further down.",
+    "stepsHeading": "How to ask us to delete your account",
+    "steps": [
+      "Sign in to your Fishon account. If you booked as a guest and never set a password, choose to sign in with an emailed code.",
+      "Go to Account, then Profile, then choose Delete my account.",
+      "Read what will happen, ask for a 6-digit code by email, enter it and type DELETE.",
+      "We email you a confirmation. That's all you need to do."
+    ],
+    "timelineHeading": "What happens next",
+    "timeline": [
+      "Your account isn't deleted straight away. There is a 30-day waiting period, and you can sign in and cancel the request at any time during it.",
+      "New bookings are paused while the request is open. Your existing bookings are not affected.",
+      "We delete your account once nothing is left open on it: bookings, refunds and payments. If something is still open after 30 days, deletion waits until it is settled.",
+      "When it is done we email you a final notice."
+    ],
+    "deletedHeading": "What we delete",
+    "deleted": [
+      "Your profile: name, phone number, address and emergency contact",
+      "Your login and any linked Google account",
+      "Your saved charters, notifications and preferences",
+      "Your promo code assignments and profile photo",
+      "Your name, phone number and notes on your bookings"
+    ],
+    "keptHeading": "What we keep, and why",
+    "kept": [
+      "Booking, payment and refund records. We need them for accounting, tax, fraud prevention and to resolve disputes. We remove your name, email address and phone number from them.",
+      "Some records tied to a booking may be kept for as long as the law, or an open dispute, requires. They no longer identify you.",
+      "Chat messages with captains are kept for 30 days after your account is deleted so we can help with any dispute, then removed."
+    ],
+    "signInCta": "Sign in to delete my account",
+    "captainHeading": "Are you a captain or crew member?",
+    "captainBody": "Captain accounts are separate from angler accounts. Use the captain site to delete yours.",
+    "captainCta": "Delete my captain account",
+    "supportHeading": "Need help?",
+    "supportBody": "Email support@fishon.my. You don't need the app installed to ask for deletion.",
+    "privacyLink": "Read how we handle your data in our Privacy Policy"
   }
 }

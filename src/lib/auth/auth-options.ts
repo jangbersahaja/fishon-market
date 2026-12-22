@@ -1,3 +1,7 @@
+import {
+  applySessionGuard,
+  stampSessionClaims,
+} from "@/lib/auth/session-guard";
 import { validateTac } from "@/lib/auth/tac";
 import { prisma } from "@/lib/database/prisma";
 import { sendWelcomeEmail } from "@/lib/services/email-service";
@@ -65,9 +69,14 @@ export const authOptions: NextAuthOptions = {
             passwordHash: true,
             emailVerified: true,
             role: true,
+            accountStatus: true,
           },
         });
         if (!user) return null;
+
+        // A purged account can never sign in. PENDING_DELETION still can, so
+        // the user can cancel the request during the grace period.
+        if (user.accountStatus === "DELETED") return null;
 
         // TAC-first: if a valid TAC code is provided, accept regardless of stored password
         const isTacValid = await validateTac(email, credentials.password);
@@ -110,11 +119,17 @@ export const authOptions: NextAuthOptions = {
         try {
           const existingUser = await prisma.user.findUnique({
             where: { email },
-            select: { id: true, role: true },
+            select: { id: true, role: true, accountStatus: true },
           });
 
-          // Case 1: Upgrade GUEST user to ANGLER
-          if (existingUser?.role === "GUEST") {
+          // A purged account never signs in again.
+          if (existingUser?.accountStatus === "DELETED") return false;
+
+          // Case 1: Upgrade GUEST user to ANGLER (not while deletion is pending)
+          if (
+            existingUser?.role === "GUEST" &&
+            existingUser.accountStatus === "ACTIVE"
+          ) {
             await prisma.user.update({
               where: { id: existingUser.id },
               data: {
@@ -166,13 +181,21 @@ export const authOptions: NextAuthOptions = {
           try {
             const dbUser = await prisma.user.findUnique({
               where: { email: user.email.toLowerCase() },
-              select: { id: true, role: true, image: true, phone: true },
+              select: {
+                id: true,
+                role: true,
+                image: true,
+                phone: true,
+                accountStatus: true,
+                sessionVersion: true,
+              },
             });
             if (dbUser) {
               token.id = dbUser.id;
               (token as any).role = dbUser.role;
               (token as any).avatarUrl = dbUser.image ?? null;
               (token as any).phone = dbUser.phone ?? null;
+              stampSessionClaims(token as any, dbUser);
             }
           } catch (error) {
             console.error("Error fetching user role:", error);
@@ -197,10 +220,21 @@ export const authOptions: NextAuthOptions = {
         }
       }
 
+      // Account deletion: re-check at most every 5 minutes and revoke the
+      // token if the account was deleted or its sessionVersion changed.
+      await applySessionGuard(token as any);
+
       return token;
     },
     async session({ session, token }) {
+      // A revoked token yields a session with no user, so every route that
+      // checks `session?.user?.id` treats the caller as signed out.
+      if ((token as any).revoked) {
+        return { expires: session.expires, revoked: true } as any;
+      }
       if (session.user) {
+        (session.user as any).accountStatus =
+          ((token as any).st as string | undefined) ?? "ACTIVE";
         (session.user as any).id = token.id as string | undefined;
         (session.user as any).role = (token as any).role as string | undefined;
         (session.user as any).avatarUrl =

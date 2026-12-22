@@ -29,6 +29,12 @@ export interface TripData {
     features: string[]; // Charter features (for boat features display)
     coordinates: { latitude: number; longitude: number } | null;
     ownerId: string | null; // User.id of charter owner (for conversation creation)
+    /**
+     * false when the charter is switched off (the captain paused it, or is
+     * deleting their account). Only booking CREATION refuses such a charter;
+     * existing bookings must keep working, so getTripById does not filter it.
+     */
+    isActive?: boolean;
     captain: {
       id: string;
       displayName: string;
@@ -66,6 +72,7 @@ export async function getTripById(tripId: string): Promise<TripData | null> {
         latitude: any | null; // Prisma Decimal
         longitude: any | null; // Prisma Decimal
         charterOwnerId: string | null; // User.id of charter owner
+        charterIsActive: boolean | null;
         boatName: string | null;
         boatType: string | null;
         boatCapacity: number | null;
@@ -94,6 +101,7 @@ export async function getTripById(tripId: string): Promise<TripData | null> {
         c.latitude,
         c.longitude,
         c."ownerId" as "charterOwnerId",
+        c."isActive" as "charterIsActive",
         b.name as "boatName",
         b.type as "boatType",
         b.capacity as "boatCapacity",
@@ -193,6 +201,7 @@ export async function getTripById(tripId: string): Promise<TripData | null> {
               }
             : null,
         ownerId: trip.charterOwnerId, // User.id of charter owner
+        isActive: trip.charterIsActive ?? undefined,
         captain:
           trip.captainId && trip.captainDisplayName && trip.captainEmail
             ? {

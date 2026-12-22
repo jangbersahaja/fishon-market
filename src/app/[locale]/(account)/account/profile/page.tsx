@@ -2,6 +2,7 @@ import { ProfileForm } from "@/components/account";
 import { auth } from "@/lib/auth/auth";
 import { prisma } from "@/lib/database/prisma";
 import { getLocale, getTranslations, setRequestLocale } from "next-intl/server";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 
 export const metadata = {
@@ -17,6 +18,7 @@ export default async function ProfilePage({ params }: { params: RouteParams }) {
 
   const session = await auth();
   const t = await getTranslations("account.profile");
+  const td = await getTranslations("account.deletion");
 
   if (!session?.user?.id) {
     const locale = await getLocale();
@@ -55,6 +57,27 @@ export default async function ProfilePage({ params }: { params: RouteParams }) {
       </div>
 
       <ProfileForm user={user} />
+
+      <section
+        aria-labelledby="delete-account-heading"
+        className="pt-6 mt-10 border-t border-gray-200"
+      >
+        <h2
+          id="delete-account-heading"
+          className="text-lg font-semibold text-gray-900"
+        >
+          {td("title")}
+        </h2>
+        <p className="mt-1 text-sm text-gray-500">
+          {td("profileLinkDescription")}
+        </p>
+        <Link
+          href={`/${paramLocale}/account/settings/delete`}
+          className="inline-block mt-3 text-sm font-medium text-red-600 underline hover:text-red-700"
+        >
+          {td("profileLinkCta")}
+        </Link>
+      </section>
     </div>
   );
 }

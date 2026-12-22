@@ -186,6 +186,14 @@ export function PaymentPreviewForm({
       const result = await response.json();
 
       if (!response.ok) {
+        // Account pending deletion / charter switched off: show a translated
+        // message instead of the English text from the API.
+        if (result.code === "ACCOUNT_PENDING_DELETION") {
+          throw new Error(t("accountPendingDeletion"));
+        }
+        if (result.code === "CHARTER_UNAVAILABLE") {
+          throw new Error(t("charterUnavailable"));
+        }
         throw new Error(result.error || "Failed to create booking");
       }
 

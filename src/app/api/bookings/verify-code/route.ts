@@ -1,3 +1,7 @@
+import {
+  AccountPendingDeletionError,
+  pendingDeletionResponse,
+} from "@/lib/account-deletion/guards";
 import { prisma } from "@/lib/database/prisma";
 import {
   findOrCreateGuestUser,
@@ -94,6 +98,10 @@ export async function POST(request: Request) {
       { status: 200 }
     );
   } catch (e) {
+    // Account deletion pending: say so instead of a generic failure
+    if (e instanceof AccountPendingDeletionError) {
+      return pendingDeletionResponse();
+    }
     console.error("Verify code error", e);
     return NextResponse.json(
       { error: "Failed to verify code. Please try again." },
